@@ -1,0 +1,4 @@
+{
+  "buildCommand": "prisma generate && react-router build",
+  "installCommand": "npm install"
+}

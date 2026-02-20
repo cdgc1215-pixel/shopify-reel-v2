@@ -1,0 +1,108 @@
+.icon-cards {
+  background: rgb(var(--color-background));
+}
+
+.icon-cards__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media screen and (max-width: 749px) {
+  .icon-cards__list--horizontal .icon-cards__item {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+@media screen and (min-width: 750px) {
+  .icon-cards__list--horizontal .icon-cards__item {
+    flex: 1 1 33.33%;
+    min-width: 0;
+    max-width: 33.33%;
+  }
+}
+
+.icon-cards__item {
+  border: 1px solid rgba(var(--color-foreground), 0.12);
+}
+
+.icon-cards__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  text-decoration: none;
+  color: rgb(var(--color-foreground));
+  min-height: 10rem;
+  transition: background-color 0.2s ease;
+}
+
+.icon-cards__link:hover {
+  background: rgba(var(--color-foreground), 0.04);
+}
+
+.icon-cards__link:focus-visible {
+  outline: 0.2rem solid rgba(var(--color-foreground), 0.5);
+  outline-offset: 0.2rem;
+}
+
+.icon-cards__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-cards__icon .icon,
+.icon-cards__icon .svg-wrapper {
+  color: rgb(var(--color-button));
+}
+
+.icon-cards__icon .icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.icon-cards__icon svg {
+  width: 3rem;
+  height: 3rem;
+}
+
+.icon-cards__label {
+  font-size: 1.4rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media screen and (min-width: 750px) {
+  .icon-cards__list--horizontal .icon-cards__item:not(:last-child) {
+    border-right: none;
+  }
+
+  .icon-cards__list--horizontal .icon-cards__item:first-child {
+    border-radius: var(--buttons-radius-outset) 0 0 var(--buttons-radius-outset);
+  }
+
+  .icon-cards__list--horizontal .icon-cards__item:last-child {
+    border-radius: 0 var(--buttons-radius-outset) var(--buttons-radius-outset) 0;
+  }
+}
+
+@media screen and (max-width: 749px) {
+  .icon-cards__item:not(:last-child) {
+    border-bottom: none;
+  }
+
+  .icon-cards__item:first-child {
+    border-radius: var(--buttons-radius-outset) var(--buttons-radius-outset) 0 0;
+  }
+
+  .icon-cards__item:last-child {
+    border-radius: 0 0 var(--buttons-radius-outset) var(--buttons-radius-outset);
+  }
+}
