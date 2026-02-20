@@ -14,7 +14,7 @@
 const INSTAGRAM_USER_ID = process.env.INSTAGRAM_USER_ID?.trim?.() || process.env.INSTAGRAM_USER_ID;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const CRON_SECRET = process.env.CRON_SECRET;
+const CRON_SECRET = (process.env.CRON_SECRET || process.env.REELS_ADMIN_SECRET || '').trim();
 const ENV_TOKEN = process.env.INSTAGRAM_ACCESS_TOKEN?.trim?.() || process.env.INSTAGRAM_ACCESS_TOKEN;
 const SHOPIFY_STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN?.trim?.() || process.env.SHOPIFY_STORE_DOMAIN;
 const SHOPIFY_ADMIN_ACCESS_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN?.trim?.() || process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
