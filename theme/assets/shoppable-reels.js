@@ -185,11 +185,13 @@
 
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'shoppable-reels__card-thumb';
-      if (reel.thumbnail_url) {
+      const cardThumbUrl = reel.poster_url || reel.thumbnail_url || '';
+      if (cardThumbUrl) {
         const img = document.createElement('img');
-        img.src = reel.thumbnail_url;
+        img.src = cardThumbUrl;
         img.alt = (reel.caption || '').slice(0, 100);
         img.loading = 'lazy';
+        img.decoding = 'async';
         thumbWrap.appendChild(img);
       }
       const playIcon = document.createElement('span');
@@ -545,13 +547,20 @@
     const panelBody = modal._panelBody;
     panelBody.innerHTML = '';
 
-    if (reel.media_url) {
+    const playbackUrl = reel.playback_url || reel.media_url || '';
+    const posterUrl = reel.poster_url || reel.thumbnail_url || '';
+    if (playbackUrl) {
       videoEl.style.display = '';
-      videoEl.src = reel.media_url;
+      videoEl.src = playbackUrl;
+      if (posterUrl) {
+        videoEl.poster = posterUrl;
+      } else {
+        videoEl.removeAttribute('poster');
+      }
       videoEl.load();
       if (modal._playOverlay) modal._playOverlay.classList.remove('is-playing');
       videoEl.play().catch(function () {});
-    } else if (reel.thumbnail_url) {
+    } else if (posterUrl) {
       videoEl.style.display = 'none';
     }
 
