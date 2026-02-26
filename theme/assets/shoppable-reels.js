@@ -182,6 +182,7 @@
       card.type = 'button';
       card.className = 'shoppable-reels__card';
       card.setAttribute('data-reel-index', index);
+      card.style.setProperty('--reel-index', String(index));
 
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'shoppable-reels__card-thumb';

@@ -5,6 +5,7 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { ensureVinDecoderMetafieldDefinitions } from "../metafields.server";
 import { logServerError } from "../http.server.js";
+import "../styles/admin-tokens.css";
 
 export const config = { runtime: "nodejs" };
 
@@ -59,18 +60,35 @@ export default function App() {
       {/* Visible fallback only until app has mounted, so iframe is never fully blank */}
       {showFallback && (
         <div
+          className="admin-fallback"
           style={{
-            padding: "1rem 1.5rem",
+            padding: "1.5rem 2rem",
             fontSize: "1rem",
             color: "#202223",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: "system-ui, -apple-system, sans-serif",
             background: "#fff",
-            minHeight: "4rem",
+            minHeight: "5rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
           }}
           data-app-fallback
+          aria-live="polite"
+          aria-busy="true"
         >
-          <strong>VIN Decoder</strong>
-          <span style={{ color: "#6d7175", marginLeft: "0.5rem" }}>Loading app…</span>
+          <span
+            className="admin-fallback-spinner"
+            style={{
+              width: 20,
+              height: 20,
+              border: "2px solid #e3e3e3",
+              borderTopColor: "#5c5f62",
+              borderRadius: "50%",
+              animation: "admin-spin 0.7s linear infinite",
+            }}
+            aria-hidden
+          />
+          <span><strong>VIN Decoder</strong> <span style={{ color: "#6d7175" }}>Loading…</span></span>
         </div>
       )}
       <s-app-nav>
@@ -91,15 +109,34 @@ export function ErrorBoundary() {
   if (isRedirect) return boundary.error(error);
   return (
     <div
+      role="alert"
       style={{
-        padding: "2rem",
-        fontFamily: "sans-serif",
+        padding: "2rem 2rem 3rem",
+        fontFamily: "system-ui, -apple-system, sans-serif",
         color: "#202223",
-        maxWidth: "40rem",
+        maxWidth: "36rem",
+        margin: "0 auto",
       }}
     >
-      <h2 style={{ marginTop: 0 }}>VIN Decoder</h2>
-      <p>Something went wrong. Try reopening the app from Shopify Admin.</p>
+      <h2 style={{ margin: "0 0 0.5rem", fontSize: "1.25rem", fontWeight: 600 }}>Something went wrong</h2>
+      <p style={{ margin: "0 0 1.5rem", color: "#6d7175", fontSize: "0.9375rem" }}>
+        The app hit an error. You can try reopening it from Shopify Admin or refreshing the page.
+      </p>
+      <a
+        href="/admin"
+        style={{
+          display: "inline-block",
+          padding: "0.5rem 1rem",
+          background: "#008060",
+          color: "#fff",
+          borderRadius: "8px",
+          textDecoration: "none",
+          fontSize: "0.875rem",
+          fontWeight: 600,
+        }}
+      >
+        Back to app
+      </a>
     </div>
   );
 }

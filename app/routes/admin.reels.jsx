@@ -13,6 +13,7 @@ import {
   normalizeProductHandle,
   normalizeReelId,
 } from "../security.server.js";
+import "../styles/admin.reels.css";
 
 let REELS_API_URL = (process.env.REELS_API_URL || "").trim().replace(/\/api\/reels\/?$/i, "") || "";
 const REELS_ADMIN_SECRET = process.env.REELS_ADMIN_SECRET || "";
@@ -210,10 +211,15 @@ function ReelCard({ reel, shopify, onActionSuccess }) {
   }, [justAdded]);
 
   useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data?.ok && onActionSuccess) {
-      onActionSuccess();
+    if (fetcher.state === "idle" && fetcher.data?.ok) {
+      if (fetcher.formData?.get("intent") === "add") {
+        shopify?.toast?.show?.("Product linked");
+      } else if (fetcher.formData?.get("intent") === "remove") {
+        shopify?.toast?.show?.("Product unlinked");
+      }
+      onActionSuccess?.();
     }
-  }, [fetcher.state, fetcher.data?.ok, onActionSuccess]);
+  }, [fetcher.state, fetcher.data?.ok, fetcher.formData, shopify, onActionSuccess]);
 
   useEffect(() => {
     if (homepageFetcher.state === "idle" && isSetHomepageForThisReel && homepageFetcher.data?.ok && onActionSuccess) {
@@ -333,6 +339,7 @@ function ReelCard({ reel, shopify, onActionSuccess }) {
           className="reel-ui-home-toggle"
           aria-checked={effectiveHomepage}
           aria-label="Show on homepage"
+          aria-busy={isHomepageBusy}
         >
           <input
             type="checkbox"
@@ -438,8 +445,16 @@ export default function ReelsPage() {
     if (homepageToggleFetcher.state === "idle" && homepageToggleFetcher.data?.ok) {
       setOptimisticShow(homepageToggleFetcher.data.show_reels_on_homepage);
       scheduleRevalidate();
+      shopify?.toast?.show?.("Homepage setting updated");
     }
-  }, [homepageToggleFetcher.state, homepageToggleFetcher.data, scheduleRevalidate]);
+  }, [homepageToggleFetcher.state, homepageToggleFetcher.data, scheduleRevalidate, shopify]);
+
+  useEffect(() => {
+    if (syncFetcher.state === "idle" && syncFetcher.data?.ok && syncFetcher.data?.inserted !== undefined) {
+      const n = syncFetcher.data.inserted ?? 0;
+      shopify?.toast?.show?.(n > 0 ? `Imported ${n} new reel${n !== 1 ? "s" : ""}` : "Sync complete");
+    }
+  }, [syncFetcher.state, syncFetcher.data, shopify]);
 
   useEffect(() => () => {
     if (revalidateTimerRef.current) clearTimeout(revalidateTimerRef.current);
@@ -469,174 +484,6 @@ export default function ReelsPage() {
 
   return (
     <s-page heading="Shoppable Reels" inlineSize="large">
-      <style>{`
-        .reels-ui-shell { display: flex; flex-direction: column; gap: 16px; }
-        .reels-connections { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-        .reels-connection-card {
-          background: #fff;
-          border: 1px solid #e3e3e3;
-          border-radius: 12px;
-          padding: 14px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .reels-connection-left { display: inline-flex; align-items: center; gap: 10px; }
-        .reels-platform-icon {
-          width: 30px;
-          height: 30px;
-          border-radius: 8px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 13px;
-          font-weight: 700;
-          border: 1px solid #dadbdd;
-          color: #202223;
-          background: #f6f6f7;
-        }
-        .reels-platform-icon--instagram { color: #a33474; }
-        .reels-platform-icon--tiktok { color: #111; }
-        .reels-connection-meta { display: flex; flex-direction: column; gap: 2px; }
-        .reels-connection-title { font-weight: 700; color: #202223; font-size: 14px; }
-        .reels-connection-subtitle { color: #6d7175; font-size: 13px; }
-        .reels-connection-btn {
-          border: 1px solid #c8ccd0;
-          border-radius: 10px;
-          background: #fff;
-          padding: 8px 13px;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-        .reels-connection-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-        .reels-connection-btn--dark {
-          background: #111317;
-          color: #fff;
-          border-color: #111317;
-        }
-        .reels-gallery {
-          background: #fff;
-          border: 1px solid #e3e3e3;
-          border-radius: 14px;
-          padding: 16px;
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-        }
-        .reels-gallery-title { font-weight: 700; font-size: 22px; margin: 0; color: #202223; }
-        .reels-gallery-subtitle { margin: 0; color: #6d7175; font-size: 13px; }
-        .reels-grid {
-          display: grid;
-          gap: 14px;
-          align-items: stretch;
-          width: 100%;
-          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        }
-        .reel-ui-card {
-          background: #fff;
-          border: 1px solid #dfdfdf;
-          border-radius: 12px;
-          padding: 10px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          min-height: 560px;
-          height: 100%;
-        }
-        .reel-ui-card-top { display: flex; align-items: center; justify-content: space-between; }
-        .reel-ui-meta { display: inline-flex; align-items: center; gap: 7px; color: #3d3f43; font-size: 13px; font-weight: 600; }
-        .reel-ui-handle { color: #8a8d91; letter-spacing: -1px; font-weight: 700; font-size: 13px; }
-        .reel-ui-platform-badge {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 20px;
-          height: 20px;
-          border-radius: 999px;
-          font-size: 10px;
-          font-weight: 700;
-          color: #a33474;
-          background: #f9eef5;
-          border: 1px solid #f1d4e4;
-        }
-        .reel-ui-trash { border: none; background: transparent; cursor: pointer; color: #a24545; font-size: 14px; }
-        .reel-ui-trash--muted { opacity: 0.35; }
-        .reel-ui-thumb-wrap {
-          position: relative;
-          border-radius: 12px;
-          overflow: hidden;
-          background: #f4f4f5;
-          aspect-ratio: 9 / 16;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .reel-ui-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .reel-ui-empty { color: #8c9196; font-size: 13px; }
-        .reel-ui-play {
-          position: absolute;
-          inset: auto auto 50% 50%;
-          transform: translate(-50%, 50%);
-          width: 44px;
-          height: 44px;
-          border-radius: 999px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(255,255,255,0.9);
-          color: #25272b;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.14);
-          font-size: 16px;
-        }
-        .reel-ui-actions { display: flex; flex-direction: column; gap: 8px; }
-        .reel-ui-home-toggle {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          font-size: 12px;
-          color: #4f5257;
-          cursor: pointer;
-        }
-        .reel-ui-feedback { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-        .reel-ui-details summary { cursor: pointer; font-size: 12px; color: #6d7175; }
-        .reel-ui-tag-list { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-        .reel-ui-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 4px 7px;
-          background: #f6f6f7;
-          border-radius: 6px;
-          font-size: 11px;
-        }
-        .reel-ui-tag-remove {
-          border: none;
-          background: transparent;
-          color: #c73535;
-          font-size: 10px;
-          cursor: pointer;
-          padding: 0;
-        }
-        .reel-ui-handle-form { display: flex; gap: 6px; flex-wrap: wrap; }
-        .reel-ui-handle-input {
-          min-width: 160px;
-          flex: 1;
-          border: 1px solid #c9cccf;
-          border-radius: 8px;
-          padding: 7px 10px;
-          font-size: 12px;
-        }
-        .reel-ui-handle-btn {
-          border: 1px solid #c9cccf;
-          border-radius: 8px;
-          background: #fff;
-          padding: 7px 11px;
-          font-size: 12px;
-          cursor: pointer;
-        }
-      `}</style>
       <s-section heading="Store homepage">
         {homepageToggleFetcher.data && !homepageToggleFetcher.data.ok && (
           <s-banner tone="critical" style={{ marginBottom: 12 }}>
@@ -644,19 +491,14 @@ export default function ReelsPage() {
           </s-banner>
         )}
         <div
+          className="reels-homepage-toggle-row"
           role="button"
           tabIndex={0}
           onClick={(e) => { e.preventDefault(); if (!toggleBusy) handleHomepageToggle(); }}
           onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !toggleBusy) { e.preventDefault(); handleHomepageToggle(); } }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            cursor: toggleBusy ? "not-allowed" : "pointer",
-            opacity: toggleBusy ? 0.7 : 1,
-          }}
           aria-checked={showReelsOnHomepage}
           aria-label="Show reels on store homepage"
+          aria-busy={toggleBusy}
         >
           <input
             type="checkbox"
@@ -665,14 +507,14 @@ export default function ReelsPage() {
             readOnly
             style={{ width: 18, height: 18, pointerEvents: "none" }}
           />
-          <span style={{ fontSize: 14, color: "#202223" }}>Show reels on store homepage</span>
+          <span className="reels-homepage-toggle-label">Show reels on store homepage</span>
         </div>
-        <p style={{ margin: "8px 0 0", fontSize: 13, color: "#6d7175" }}>
+        <p className="reels-homepage-toggle-desc">
           When on, the Shoppable Reels section appears on your store’s homepage (Shopify home). When off, it is hidden there.
         </p>
       </s-section>
       <s-section heading="Link products to reels">
-        <div className="reels-ui-shell">
+        <div className="reels-ui-shell" aria-live="polite" aria-busy={syncBusy}>
           <div className="reels-connections">
             <div className="reels-connection-card">
               <div className="reels-connection-left">
@@ -719,18 +561,21 @@ export default function ReelsPage() {
               </s-banner>
             )}
             {reels && reels.length === 0 ? (
-              <s-banner tone="info">
-                No reels yet. Run a sync from your Reels API (
-                <a href={reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/sync` : "#"} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>
+              <div className="reels-empty-state">
+                <p className="reels-empty-state-heading">No reels yet</p>
+                <p className="reels-empty-state-desc">
+                  Import videos from Instagram using the <strong>Import</strong> button above, or run a sync from your Reels API (
+                <a href={reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/sync` : "#"} target="_blank" rel="noopener noreferrer" className="reels-link-underline">
                   {reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/sync` : "/api/sync"}
                 </a>
                 ) or add reels in Instagram. Sync returns 200 even when 0 reels are found—check the response for{" "}
                 <code>reels</code> and <code>inserted</code>. To confirm the app is reading from the same API, open{" "}
-                <a href={reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/reels` : "#"} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>
+                <a href={reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/reels` : "#"} target="_blank" rel="noopener noreferrer" className="reels-link-underline">
                   {reelsApiUrl ? `${reelsApiUrl.replace(/\/$/, "")}/api/reels` : "/api/reels"}
                 </a>{" "}
                 in the browser and check if <code>reels</code> is empty there too.
-              </s-banner>
+                </p>
+              </div>
             ) : (
               <div className="reels-grid">
               {reels?.map((reel) => (
