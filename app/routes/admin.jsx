@@ -4,6 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { ensureVinDecoderMetafieldDefinitions } from "../metafields.server";
+import { logServerError } from "../http.server.js";
 
 export const config = { runtime: "nodejs" };
 
@@ -13,8 +14,35 @@ export const loader = async ({ request }) => {
   if (isWebhook) {
     return { apiKey: process.env.SHOPIFY_API_KEY || "" };
   }
-  const { admin } = await authenticate.admin(request);
-  await ensureVinDecoderMetafieldDefinitions(admin.graphql);
+  let admin;
+  let session;
+  try {
+    const auth = await authenticate.admin(request);
+    admin = auth.admin;
+    session = auth.session;
+  } catch (err) {
+    if (err instanceof Response) {
+      // Preserve Shopify auth/bounce responses instead of turning them into 500s.
+      return err;
+    }
+    logServerError("admin.loader.authenticate", err, {
+      requestUrl: request.url,
+      method: request.method,
+      headers: {
+        host: request.headers.get("host"),
+        "x-forwarded-host": request.headers.get("x-forwarded-host"),
+        "x-forwarded-proto": request.headers.get("x-forwarded-proto"),
+        "x-shopify-shop-domain": request.headers.get("x-shopify-shop-domain"),
+      },
+    });
+    throw err;
+  }
+  // Don't block app rendering if metafield bootstrap has transient API issues.
+  try {
+    await ensureVinDecoderMetafieldDefinitions(admin.graphql);
+  } catch (err) {
+    logServerError("admin.loader.ensureMetafields", err, { shop: session?.shop });
+  }
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
 };
 

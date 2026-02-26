@@ -213,10 +213,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  if (CRON_SECRET) {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : req.query.secret;
-    if (token !== CRON_SECRET) {
+  const REELS_ADMIN_SECRET = (process.env.REELS_ADMIN_SECRET || '').trim();
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : req.query.secret;
+  const allowedSecrets = [CRON_SECRET, REELS_ADMIN_SECRET].filter(Boolean);
+  if (allowedSecrets.length > 0) {
+    if (!token || !allowedSecrets.includes(token)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }

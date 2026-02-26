@@ -3,7 +3,7 @@ import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
-import { addDocumentResponseHeaders, authenticate } from "./shopify.server";
+import { addDocumentResponseHeaders } from "./shopify.server";
 
 // Allow time for auth and loader; 5s was too short and aborted the stream → blank iframe
 export const streamTimeout = 20000;
@@ -110,17 +110,8 @@ export default async function handleRequest(
     return new Response(html, { status: 200, headers: responseHeaders });
   }
 
-  // GET /admin in iframe without session (real app load): return 200 + redirect HTML so iframe isn't blank.
-  if (isEmbeddedAdmin && appOrigin) {
-    try {
-      await authenticate.admin(request);
-    } catch (err) {
-      if (err instanceof Response && err.status >= 300 && err.status < 400) {
-        return sendLoginRedirectHtml();
-      }
-      throw err;
-    }
-  }
+  // Let route loaders own authentication. Pre-auth here can cause duplicate session checks
+  // and redirect loops in embedded contexts.
 
   addDocumentResponseHeaders(request, responseHeaders);
   // Ensure nothing blocks embedding (override any X-Frame-Options from addDocumentResponseHeaders)

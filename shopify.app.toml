@@ -1,30 +1,26 @@
-# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration
-# For production: set application_url to your deployed app URL (e.g. https://your-app.onrender.com)
-# Then run: shopify app deploy
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "de62e24a4ac14386a377cfdcfd54bdb1"
-name = "vin-decoder"
-application_url = "https://vin-decoder-gold.vercel.app/admin"
+client_id = "254cac4fc6295b38a889f875fc8ee8e9"
+name = "reel-vin-v2"
+application_url = "https://speedy-motor-vin-cloud.vercel.app"
 embedded = true
 
-[build]
-automatically_update_urls_on_dev = true
-
 [webhooks]
-api_version = "2026-04"
-
-  [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
+api_version = "2026-01"
 
   [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_inventory,read_inventory,read_locations"
+scopes = "read_inventory,read_locations,write_inventory,write_products"
+optional_scopes = [ ]
+use_legacy_install_flow = false
 
 [auth]
-# For production: use your deployed URL, e.g. "https://your-app.onrender.com/api/auth"
-redirect_urls = [ "https://vin-decoder-gold.vercel.app/api/auth" ]
+redirect_urls = [ "https://speedy-motor-vin-cloud.vercel.app/auth/callback" ]

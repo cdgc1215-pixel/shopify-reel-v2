@@ -15,6 +15,7 @@ database.sqlite
 
 .env
 .env.*
+!.env.example
 
 
 
@@ -32,3 +33,9 @@ database.sqlite
 # Playwright browser profile (Shopify login for add-filters script)
 ide-browser-mcp/.playwright-shopify-profile
 .vercel
+
+.vercel
+
+# Supabase CLI runtime
+supabase/.temp
+theme.zip

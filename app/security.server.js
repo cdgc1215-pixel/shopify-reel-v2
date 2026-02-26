@@ -11,7 +11,7 @@ function cleanupRateBuckets(now) {
   }
 }
 
-export function getClientIp(request) {
+function getClientIp(request) {
   const xff = request.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0].trim();
   return request.headers.get("x-real-ip") || "unknown";

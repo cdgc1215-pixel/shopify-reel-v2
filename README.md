@@ -1,8 +1,80 @@
-# Shopify App Template - React Router
+# Reel VIN v2 – Shopify App
 
-This is a template for building a [Shopify app](https://shopify.dev/docs/apps/getting-started) using [React Router](https://reactrouter.com/). It was forked from the [Shopify Remix app template](https://github.com/Shopify/shopify-app-template-remix) and converted to React Router.
+Shopify app (React Router) with **VIN decoding** (NHTSA VPIC), **product metafields**, **Admin Action** extension, and optional **Shoppable Instagram Reels** via a separate Vercel API. Session storage uses **PostgreSQL** (Supabase) with **Prisma**.
 
-Rather than cloning this repo, follow the [Quick Start steps](https://github.com/Shopify/shopify-app-template-react-router#quick-start).
+---
+
+## Important: What the app needs to run
+
+### One session table only
+
+The app stores Shopify sessions in **one** PostgreSQL table: **`Session`** (PascalCase). It is defined in `prisma/schema.prisma` and used by `@shopify/shopify-app-session-storage-prisma`. There is no separate `session` (lowercase) table. If your database was created from an older migration that had both `session` and `Session`, run the Supabase migrations so that the duplicate `session` table is dropped (see [Database (Supabase)](#database-supabase) below).
+
+### Main app (Shopify admin) – environment variables
+
+Set these where the main app runs (e.g. Vercel or `.env` for local):
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SHOPIFY_API_KEY` | Yes | Shopify app **Client ID** (e.g. from Partners dashboard or `shopify.app.toml` `client_id`). |
+| `SHOPIFY_API_SECRET` | Yes | Shopify app **Client secret**. |
+| `SCOPES` | Yes | Comma-separated scopes (e.g. `read_inventory,read_locations,write_inventory,write_products`). Must match `shopify.app.toml` `scopes`. |
+| `SHOPIFY_APP_URL` | Yes | Full app URL (e.g. `https://your-app.vercel.app`). No trailing slash. |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. For Supabase: use **pooler** (port **6543**) with `?pgbouncer=true` for runtime. |
+| `DIRECT_URL` | Yes | Direct Postgres URL (port **5432**) for migrations. Use same Supabase project; required for `prisma migrate deploy`. |
+| `REELS_API_URL` | No | Base URL of the Reels API (e.g. `https://instagram-reels-api-xxx.vercel.app`) for Shoppable Reels. |
+| `REELS_ADMIN_SECRET` | No | Secret for Reels API add/remove product calls; set same value in Reels API project. |
+| `SHOP_CUSTOM_DOMAIN` | No | Custom shop domain if different from `*.myshopify.com`. |
+
+### Instagram Reels API – environment variables
+
+For the optional Reels API (`instagram-reels-api/`), see [instagram-reels-api/README.md](instagram-reels-api/README.md). Summary:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `INSTAGRAM_ACCESS_TOKEN` | Yes | Long-lived Instagram token. |
+| `INSTAGRAM_USER_ID` | Yes | Instagram user ID. |
+| `SUPABASE_URL` | Yes | Supabase project URL. |
+| `SUPABASE_ANON_KEY` | Yes | Supabase anon key. |
+| `SUPABASE_SERVICE_KEY` | Yes | Supabase service_role key. |
+| `CRON_SECRET` | Recommended | Secret for Vercel Cron (sync / token refresh). |
+| `REELS_ADMIN_SECRET` | Optional | Same as main app for add/remove product links. |
+| `SHOPIFY_STORE_DOMAIN` | Yes for media | e.g. `your-store.myshopify.com`. |
+| `SHOPIFY_ADMIN_ACCESS_TOKEN` | Yes for media | Admin API token for uploading reel media to Shopify. |
+
+### Shopify app configuration
+
+- **App URLs**: `shopify.app.toml` must match your host. Example: `application_url = "https://speedy-motor-vin-cloud.vercel.app"`, `redirect_urls = [ "https://speedy-motor-vin-cloud.vercel.app/auth/callback" ]`.
+- **Client ID**: Same as `SHOPIFY_API_KEY` (e.g. `254cac4fc6295b38a889f875fc8ee8e9` for reel-vin-v2).
+- **Scopes**: Must match `SCOPES` env (e.g. `read_inventory,read_locations,write_inventory,write_products`).
+
+### Database (Supabase)
+
+**Current project:** `ztjxsssrbmftxshidcfq` — [Dashboard](https://supabase.com/dashboard/project/ztjxsssrbmftxshidcfq). Both the main app and the Reels API use this project. See [docs/SUPABASE-AND-VERCEL-ENV.md](docs/SUPABASE-AND-VERCEL-ENV.md) for connection strings and Vercel env.
+
+The app expects:
+
+1. **One session table**: **`Session`** (PascalCase), with columns matching `prisma/schema.prisma` (id, shop, state, isOnline, scope, expires, accessToken, userId, firstName, lastName, email, accountOwner, locale, collaborator, emailVerified, refreshToken, refreshTokenExpires). Create it either by:
+   - Running **Prisma migrations** from the app repo: `npx prisma migrate deploy` (uses `DIRECT_URL`), or
+   - Running the **Supabase migrations** in `supabase/migrations/` (they create `Session` and the Reels tables and drop any old duplicate `session` table).
+2. **Reels API tables** (if using Shoppable Reels): `reels`, `reel_products`, `app_config` — created by the same Supabase migrations.
+
+**Connection strings:**
+
+- **Runtime** (`DATABASE_URL`): Use Supabase **Connection pooling** (Transaction mode), port **6543**, and add `?pgbouncer=true` to the URL.
+- **Migrations** (`DIRECT_URL`): Use **Direct connection**, port **5432**, with `sslmode=require`.
+
+### Vercel (main app)
+
+- **Build**: `npx prisma generate && npm run build` (see `vercel.json`).
+- **Framework**: Set to **React Router** (in `vercel.json`: `"framework": "react-router"`).
+- Set all main-app env vars above in the Vercel project (Production/Preview as needed).
+
+---
+
+## Template overview (React Router)
+
+This project is based on the [Shopify React Router app template](https://github.com/Shopify/shopify-app-template-react-router). It was forked from the Remix app template and converted to React Router.
 
 Visit the [`shopify.dev` documentation](https://shopify.dev/docs/api/shopify-app-react-router) for more details on the React Router app package.
 
@@ -179,15 +251,21 @@ When you reach the step for [setting up environment variables](https://shopify.d
 
 ## Gotchas / Troubleshooting
 
-### Database tables don't exist
+### Database tables don't exist / Session table
 
 If you get an error like:
 
 ```
 The table `main.Session` does not exist in the current database.
 ```
+or **MissingSessionTableError** / **Unexpected Server Error** in Shopify admin:
 
-Create the database for Prisma. Run the `setup` script in `package.json` using `npm`, `yarn` or `pnpm`.
+1. The app uses **one** table only: **`Session`** (PascalCase), defined in `prisma/schema.prisma`. There is no `session` (lowercase) table.
+2. Create the table by running **Prisma migrations**: `npx prisma migrate deploy` (ensure `DIRECT_URL` is set to your Postgres direct connection, port 5432).
+3. If you use Supabase, you can instead run the SQL in `supabase/migrations/` (in order). The migration `20260227000000_drop_duplicate_session_table.sql` removes any old duplicate lowercase `session` table; only `Session` should remain.
+4. In production (e.g. Vercel), use **pooled** `DATABASE_URL` (port 6543, `?pgbouncer=true`). For local dev, if you see prepared-statement errors, temporarily set `DATABASE_URL` to the same value as `DIRECT_URL` (direct connection, port 5432).
+
+Alternatively, run the standalone SQL in `prisma/create-session-table.sql` in your database to create the `Session` table if you are not using Prisma migrations.
 
 ### Navigating/redirecting breaks an embedded app
 

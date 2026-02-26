@@ -16,9 +16,9 @@ Serverless API that syncs Instagram Reels to Supabase and serves them for the Sh
 
 ### 1. Supabase
 
-1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. In **SQL Editor**, run the contents of `supabase/schema.sql` to create `reels`, `reel_products`, and `app_config` (for storing the refreshed Instagram token and Shopify mirror status).
-3. In **Project Settings → API**: copy **Project URL** (`SUPABASE_URL`), **anon public** key (`SUPABASE_ANON_KEY`), and **service_role** key (`SUPABASE_SERVICE_KEY`). Never expose the service key in the storefront.
+Use the **same Supabase project** as the main Shopify app (Session + reels live in one DB). Current project: **ztjxsssrbmftxshidcfq** — [Dashboard](https://supabase.com/dashboard/project/ztjxsssrbmftxshidcfq). Migrations are in the repo root `supabase/migrations/`; run `npx supabase db push` from the repo root after linking.
+
+1. In **Project Settings → API**: copy **Project URL** (`SUPABASE_URL` = `https://ztjxsssrbmftxshidcfq.supabase.co`), **anon public** (`SUPABASE_ANON_KEY`), and **service_role** (`SUPABASE_SERVICE_KEY`). Never expose the service key in the storefront.
 
 ### 2. Instagram
 
@@ -38,7 +38,7 @@ Serverless API that syncs Instagram Reels to Supabase and serves them for the Sh
    |-----|--------|------|
    | `INSTAGRAM_ACCESS_TOKEN` | (long-lived token) | Required for sync |
    | `INSTAGRAM_USER_ID` | (Instagram user id) | Required for sync |
-   | `SUPABASE_URL` | https://xxx.supabase.co | Required |
+   | `SUPABASE_URL` | `https://ztjxsssrbmftxshidcfq.supabase.co` (same as main app) | Required |
    | `SUPABASE_ANON_KEY` | (anon key) | Required for `/api/reels` |
    | `SUPABASE_SERVICE_KEY` | (service_role key) | Required for `/api/sync` |
    | `CRON_SECRET` | **(recommended)** | **Required for Vercel Cron:** Vercel sends `Authorization: Bearer CRON_SECRET` when invoking cron. Also use for manual calls: `?secret=<CRON_SECRET>` or `Authorization: Bearer <CRON_SECRET>`. |

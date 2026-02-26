@@ -132,12 +132,6 @@ export function vehicleDescriptionFromDecoded(decoded, vin) {
   return parts.join("\n");
 }
 
-/** Build product type from decoded (body style / vehicle type) */
-export function productTypeFromDecoded(decoded) {
-  const d = decoded || {};
-  return d.bodyClass || d.vehicleType || "Vehicle";
-}
-
 /** Build tags array from decoded data for search/collections */
 export function tagsFromDecoded(decoded) {
   const d = decoded || {};

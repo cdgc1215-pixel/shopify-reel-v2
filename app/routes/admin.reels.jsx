@@ -102,9 +102,13 @@ export const action = async ({ request }) => {
       });
       const data = api.data || {};
       if (!api.ok) {
+        const message =
+          api.status === 401
+            ? "Reels API returned Unauthorized. Set REELS_ADMIN_SECRET to the same value on both the main app and the Reels API (Vercel env), then redeploy."
+            : data?.error || data?.message || "Sync failed.";
         return Response.json(
-          { ok: false, error: data?.error || data?.message || "Sync failed." },
-          { status: api.status >= 400 ? api.status : 502 }
+          { ok: false, error: message },
+          { status: api.status === 401 ? 401 : api.status >= 400 ? api.status : 502 }
         );
       }
       reelsReadCache.delete(`reels:${session?.shop || "unknown"}`);
